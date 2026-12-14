@@ -36,3 +36,8 @@ export const createPatternSchema = z.object ({
 export const updatePatternSchema = createPatternSchema
 	.omit({tools: true, yarns: true})
 	.partial();
+
+export const replacePatternToolsSchema = z.object({
+	tools: z.array(patternToolSchema),
+});
+
