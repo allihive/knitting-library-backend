@@ -32,3 +32,7 @@ export const createPatternSchema = z.object ({
 	sourceUrl: z.url().max(500).optional(),
 	notes: z.string().optional(),
 })
+
+export const updatePatternSchema = createPatternSchema
+	.omit({tools: true, yarns: true})
+	.partial();

@@ -1,10 +1,11 @@
 import { db } from '../../db/index.js'
 import type { Request, Response } from 'express'
 import { patterns, patternYarns, patternTools } from '../../db/schema.js'
-import { createPatternSchema } from './patterns.validation.js'
+import { createPatternSchema, updatePatternSchema } from './patterns.validation.js'
 import { idParamSchema } from '../shared/idParam.validation.js';
 import { NotFoundError } from '../shared/errors.js';
 import { eq, and } from 'drizzle-orm';
+import { findOwnedResource } from '../shared/findOwnResources.js';
 
 export async function createPattern(req: Request, res: Response): Promise<void> {
 	if (!req.user) {
@@ -98,8 +99,26 @@ export async function deletePattern(req: Request, res: Response): Promise<void> 
 }
 
 export async function updatePattern(req: Request, res: Response): Promise<void> {
+	if (!req.user) {
+		res.status(401).json({error: 'Unauthorized'});
+		return;
+	}
+
+	const { id } = idParamSchema.parse(req.params);
+	await findOwnedResource(patterns, id, req.user.userId);
+
+	const validated = updatePatternSchema.parse(req.body);
+
+	const [updatedPattern] = await db
+		.update(patterns)
+		.set(validated)
+		.where(eq(patterns.id, id))
+		.returning();
+
+		res.status(200).json(updatedPattern)
 
 }
+	
 
 export async function replacePatternTools(req: Request, res: Response): Promise <void> {
 
