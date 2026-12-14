@@ -1,7 +1,7 @@
 import { db } from '../../db/index.js'
 import type { Request, Response } from 'express'
 import { patterns, patternYarns, patternTools } from '../../db/schema.js'
-import { createPatternSchema, replacePatternToolsSchema, updatePatternSchema } from './patterns.validation.js'
+import { createPatternSchema, replacePatternToolsSchema, replacePatternYarnSchema, updatePatternSchema } from './patterns.validation.js'
 import { idParamSchema } from '../shared/idParam.validation.js';
 import { NotFoundError } from '../shared/errors.js';
 import { eq, and } from 'drizzle-orm';
@@ -132,6 +132,8 @@ export async function replacePatternTools(req: Request, res: Response): Promise 
 	const { tools } = replacePatternToolsSchema.parse(req.body);
 
 	const newTools = await db.transaction(async (tx) => {
+		await tx.delete(patternTools).where(eq(patternTools.patternId, id));
+		
 		if (tools.length === 0) {
 			return [];
 		}
@@ -152,7 +154,23 @@ export async function replacePatternYarn(req: Request, res: Response): Promise<v
 		return;
 	}
 
-	const { id } = 
+	const { id } = idParamSchema.parse(req.params);
+	await findOwnedResource(patterns, id, req.user.userId);
+
+	const { yarns } = replacePatternYarnSchema.parse(req.body);
+
+	const newYarns = await db.transaction(async (tx) => {
+		await tx.delete(patternYarns).where(eq(patternYarns.patternId, id));
+
+		if (yarns.length === 0) {
+			return [];
+		}
+		return await tx
+			.insert(patternYarns)
+			.values(yarns.map((yarn) => ({ ...yarn, patternId: id})))
+			.returning();
+	})
+	res.status(200).json(newYarns)
 }
 
 

@@ -41,3 +41,7 @@ export const replacePatternToolsSchema = z.object({
 	tools: z.array(patternToolSchema),
 });
 
+export const replacePatternYarnSchema = z.object({
+	yarns: z.array(patternYarnSchema),
+})
+
